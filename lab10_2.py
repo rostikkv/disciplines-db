@@ -9,12 +9,12 @@ st.title(f"Студент КБ-102 Михайлишин Ростислав {curr
 
 
 @st.dialog("Помилка")
-def error_modal_dialog(msg="Не введені або некоректні дані!"):
+def error_modal_dialog(msg="Некоректні дані"):
     st.write(msg)
 
 
 @st.dialog("ОК")
-def ok_modal_dialog(msg="Операцію успішно виконано!"):
+def ok_modal_dialog(msg="Операцію успішно виконано"):
     st.write(msg)
 
 
@@ -69,18 +69,18 @@ def reindex_db():
 
 st.sidebar.header("Меню")
 cmd_lst = [
-    "Додати дисципліну до БД...",
-    "Відсортувати БД за атрибутом...",
-    "Видалити дисципліну за номером...",
-    "Видалити дисципліну за атрибутом...",
-    "Вивести дисципліни за атрибутом...",
+    "Додати дисципліну до БД",
+    "Відсортувати БД за атрибутом",
+    "Видалити дисципліну за номером",
+    "Видалити дисципліну за атрибутом",
+    "Вивести дисципліни за атрибутом",
 ]
 cmd = st.sidebar.radio("Виберіть команду", cmd_lst)
 
 df = st.session_state.disciplines_df
 columns_list = list(df.columns)
 
-if cmd == "Додати дисципліну до БД...":
+if cmd == "Додати дисципліну до БД":
     with st.sidebar.form(key="add_form", enter_to_submit=False):
         name = st.text_input("Введіть назву дисципліни")
         teacher = st.text_input("Введіть викладача")
@@ -95,7 +95,7 @@ if cmd == "Додати дисципліну до БД...":
 
         if submitted:
             if not name.strip() or not teacher.strip():
-                error_modal_dialog("Заповніть текстові поля (Назва та Викладач)!")
+                error_modal_dialog("Заповніть текстові поля (Назва та Викладач)")
             else:
                 new_row = {
                     "Назва": name.strip(),
@@ -105,9 +105,9 @@ if cmd == "Додати дисципліну до БД...":
                     "Балів за екзамен": int(exam_pts),
                 }
                 st.session_state.disciplines_df.loc[len(df) + 1] = new_row
-                ok_modal_dialog("Дані успішно внесені в БД!")
+                ok_modal_dialog("Дані успішно внесені в БД")
 
-elif cmd == "Відсортувати БД за атрибутом...":
+elif cmd == "Відсортувати БД за атрибутом":
     sort_attr = st.sidebar.selectbox(
         "За чим сортувати", columns_list, index=None
     )
@@ -117,7 +117,7 @@ elif cmd == "Відсортувати БД за атрибутом...":
             reindex_db()
             ok_modal_dialog(f"БД відсортовано за атрибутом «{sort_attr}»!")
 
-elif cmd == "Видалити дисципліну за номером...":
+elif cmd == "Видалити дисципліну за номером":
     if len(df) == 0:
         st.sidebar.warning("База даних порожня.")
     else:
@@ -127,9 +127,9 @@ elif cmd == "Видалити дисципліну за номером...":
         if st.sidebar.button("Видалити"):
             st.session_state.disciplines_df = df.drop(index=del_idx)
             reindex_db()
-            ok_modal_dialog(f"Запис №{del_idx} видалено!")
+            ok_modal_dialog(f"Запис №{del_idx} видалено")
 
-elif cmd == "Видалити дисципліну за атрибутом...":
+elif cmd == "Видалити дисципліну за атрибутом":
     del_attr = st.sidebar.selectbox(
         "За яким атрибутом видаляти", columns_list, index=None
     )
@@ -137,17 +137,17 @@ elif cmd == "Видалити дисципліну за атрибутом...":
         del_val = st.sidebar.text_input(f"Введіть значення «{del_attr}»")
         if st.sidebar.button("Видалити"):
             if not del_val.strip():
-                error_modal_dialog("Введіть значення для видалення!")
+                error_modal_dialog("Введіть значення для видалення")
             else:
                 mask = df[del_attr].astype(str) == del_val.strip()
                 if not mask.any():
-                    error_modal_dialog("Записів із таким значенням не знайдено!")
+                    error_modal_dialog("Записів із таким значенням не знайдено")
                 else:
                     st.session_state.disciplines_df = df[~mask]
                     reindex_db()
-                    ok_modal_dialog("Відповідні записи видалено!")
+                    ok_modal_dialog("Відповідні записи видалено")
 
-elif cmd == "Вивести дисципліни за атрибутом...":
+elif cmd == "Вивести дисципліни за атрибутом":
     search_attr = st.sidebar.selectbox(
         "За чим виводити", columns_list, index=None
     )
