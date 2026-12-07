@@ -4,192 +4,136 @@ import streamlit as st
 
 st.set_page_config(page_title="База даних дисциплін", layout="wide")
 
-current_date = datetime.date.today().strftime("%d.%m.%Y")
-st.title(f"Студент КБ-102 Михайлишин Ростислав {current_date}")
+today_str = datetime.date.today().strftime("%d.%m.%Y")
+st.title(f"Студент КБ-102 Михайлишин Ростислав {today_str}")
 
 
 @st.dialog("Помилка")
-def error_modal_dialog(msg="Некоректні дані"):
-    st.write(msg)
+def show_err(text="Некоректні дані"):
+    st.write(text)
 
 
 @st.dialog("ОК")
-def ok_modal_dialog(msg="Операцію успішно виконано"):
-    st.write(msg)
+def show_ok(text="Операцію успішно виконано"):
+    st.write(text)
+
+
+def update_index():
+    temp = st.session_state.disciplines_df.reset_index(drop=True)
+    temp.index = range(1, len(temp) + 1)
+    st.session_state.disciplines_df = temp
 
 
 if "disciplines_df" not in st.session_state:
-    initial_data = [
-        {
-            "Назва": "Технології програмування",
-            "Викладач": "Совин Я. Р.",
-            "Семестр": 1,
-            "Балів за поточний контроль": 40,
-            "Балів за екзамен": 60,
-        },
-        {
-            "Назва": "Вища математика",
-            "Викладач": "Кучма М. І.",
-            "Семестр": 3,
-            "Балів за поточний контроль": 50,
-            "Балів за екзамен": 50,
-        },
-        {
-            "Назва": "Основи кібербезпеки",
-            "Викладач": "Дудикевич В.Б.",
-            "Семестр": 2,
-            "Балів за поточний контроль": 40,
-            "Балів за екзамен": 60,
-        },
-        {
-            "Назва": "Фізика",
-            "Викладач": "Рудка М.М.",
-            "Семестр": 2,
-            "Балів за поточний контроль": 35,
-            "Балів за екзамен": 65,
-        },
-        {
-            "Назва": "Англійська мова",
-            "Викладач": "Ковальова О.А",
-            "Семестр": 2,
-            "Балів за поточний контроль": 42,
-            "Балів за екзамен": 58,
-        },
+    rows = [
+        ("Технології програмування", "Совин Я. Р.", 1, 40, 60),
+        ("Вища математика", "Кучма М. І.", 3, 50, 50),
+        ("Основи кібербезпеки", "Дудикевич В.Б.", 2, 40, 60),
+        ("Фізика", "Рудка М.М.", 2, 35, 65),
+        ("Англійська мова", "Ковальова О.А", 2, 42, 58),
     ]
-    df = pd.DataFrame(initial_data)
-    df.index = range(1, len(df) + 1)
-    st.session_state.disciplines_df = df
-
-
-def reindex_db():
-    df = st.session_state.disciplines_df.reset_index(drop=True)
-    df.index = range(1, len(df) + 1)
-    st.session_state.disciplines_df = df
-
+    headers = [
+        "Назва",
+        "Викладач",
+        "Семестр",
+        "Балів за поточний контроль",
+        "Балів за екзамен",
+    ]
+    st.session_state.disciplines_df = pd.DataFrame(rows, columns=headers)
+    update_index()
 
 st.sidebar.header("Меню")
-cmd_lst = [
+menu_items = [
     "Додати дисципліну до БД",
     "Відсортувати БД за атрибутом",
     "Видалити дисципліну за номером",
     "Видалити дисципліну за атрибутом",
     "Вивести дисципліни за атрибутом",
 ]
-cmd = st.sidebar.radio("Виберіть команду", cmd_lst)
+choice = st.sidebar.radio("Виберіть команду", menu_items)
 
 df = st.session_state.disciplines_df
-columns_list = list(df.columns)
+cols = df.columns.tolist()
 
-if cmd == "Додати дисципліну до БД":
-    with st.sidebar.form(key="add_form", enter_to_submit=False):
-        name = st.text_input("Введіть назву дисципліни")
-        teacher = st.text_input("Введіть викладача")
-        semester = st.number_input("Введіть семестр", min_value=1, max_value=12, step=1, value=1)
-        current_pts = st.number_input(
-            "Балів за поточний контроль", min_value=0, max_value=100, step=1, value=60
-        )
-        exam_pts = st.number_input(
-            "Балів за екзамен", min_value=0, max_value=100, step=1, value=40
-        )
-        submitted = st.form_submit_button("Внести")
+if choice == "Додати дисципліну до БД":
+    with st.sidebar.form("add_form", enter_to_submit=False):
+        subj = st.text_input("Введіть назву дисципліни")
+        prof = st.text_input("Введіть викладача")
+        sem = st.number_input("Введіть семестр", 1, 12, 1, step=1)
+        cur_b = st.number_input("Балів за поточний контроль", 0, 100, 60, step=1)
+        ex_b = st.number_input("Балів за екзамен", 0, 100, 40, step=1)
 
-        if submitted:
-            if not name.strip() or not teacher.strip():
-                error_modal_dialog("Заповніть текстові поля (Назва та Викладач)")
+        if st.form_submit_button("Внести"):
+            if not subj.strip() or not prof.strip():
+                show_err("Заповніть текстові поля (Назва та Викладач)")
             else:
-                new_row = {
-                    "Назва": name.strip(),
-                    "Викладач": teacher.strip(),
-                    "Семестр": int(semester),
-                    "Балів за поточний контроль": int(current_pts),
-                    "Балів за екзамен": int(exam_pts),
-                }
-                st.session_state.disciplines_df.loc[len(df) + 1] = new_row
-                ok_modal_dialog("Дані успішно внесені в БД")
+                df.loc[len(df) + 1] = [subj.strip(), prof.strip(), sem, cur_b, ex_b]
+                show_ok("Дані успішно внесені в БД")
 
-elif cmd == "Відсортувати БД за атрибутом":
-    sort_attr = st.sidebar.selectbox(
-        "За чим сортувати", columns_list, index=None
-    )
-    if sort_attr:
-        if st.sidebar.button("Відсортувати"):
-            st.session_state.disciplines_df = df.sort_values(by=sort_attr)
-            reindex_db()
-            ok_modal_dialog(f"БД відсортовано за атрибутом «{sort_attr}»!")
+elif choice == "Відсортувати БД за атрибутом":
+    attr = st.sidebar.selectbox("За чим сортувати", cols, index=None)
+    if attr and st.sidebar.button("Відсортувати"):
+        st.session_state.disciplines_df = df.sort_values(by=attr)
+        update_index()
+        show_ok(f"БД відсортовано за атрибутом «{attr}»!")
 
-elif cmd == "Видалити дисципліну за номером":
-    if len(df) == 0:
+elif choice == "Видалити дисципліну за номером":
+    if df.empty:
         st.sidebar.warning("База даних порожня.")
     else:
-        del_idx = st.sidebar.number_input(
-            "Введіть номер запису", min_value=1, max_value=len(df), step=1
-        )
+        row_num = st.sidebar.number_input("Введіть номер запису", 1, len(df), step=1)
         if st.sidebar.button("Видалити"):
-            st.session_state.disciplines_df = df.drop(index=del_idx)
-            reindex_db()
-            ok_modal_dialog(f"Запис №{del_idx} видалено")
+            st.session_state.disciplines_df = df.drop(index=row_num)
+            update_index()
+            show_ok(f"Запис №{row_num} видалено")
 
-elif cmd == "Видалити дисципліну за атрибутом":
-    del_attr = st.sidebar.selectbox(
-        "За яким атрибутом видаляти", columns_list, index=None
-    )
-    if del_attr:
-        del_val = st.sidebar.text_input(f"Введіть значення «{del_attr}»")
+elif choice == "Видалити дисципліну за атрибутом":
+    attr = st.sidebar.selectbox("За яким атрибутом видаляти", cols, index=None)
+    if attr:
+        val = st.sidebar.text_input(f"Введіть значення «{attr}»").strip()
         if st.sidebar.button("Видалити"):
-            if not del_val.strip():
-                error_modal_dialog("Введіть значення для видалення")
+            if not val:
+                show_err("Введіть значення для видалення")
             else:
-                mask = df[del_attr].astype(str) == del_val.strip()
-                if not mask.any():
-                    error_modal_dialog("Записів із таким значенням не знайдено")
+                cond = df[attr].astype(str) == val
+                if not cond.any():
+                    show_err("Записів із таким значенням не знайдено")
                 else:
-                    st.session_state.disciplines_df = df[~mask]
-                    reindex_db()
-                    ok_modal_dialog("Відповідні записи видалено")
+                    st.session_state.disciplines_df = df[~cond]
+                    update_index()
+                    show_ok("Відповідні записи видалено")
 
-elif cmd == "Вивести дисципліни за атрибутом":
-    search_attr = st.sidebar.selectbox(
-        "За чим виводити", columns_list, index=None
-    )
-    if search_attr:
-        search_val = st.sidebar.text_input(f"Введіть значення «{search_attr}»")
-        if search_val.strip():
-            filtered_df = df[
-                df[search_attr]
-                .astype(str)
-                .str.contains(search_val.strip(), case=False, na=False)
-            ]
+elif choice == "Вивести дисципліни за атрибутом":
+    attr = st.sidebar.selectbox("За чим виводити", cols, index=None)
+    if attr:
+        query = st.sidebar.text_input(f"Введіть значення «{attr}»").strip()
+        if query:
+            res = df[df[attr].astype(str).str.contains(query, case=False, na=False)]
             st.subheader("Результати пошуку")
-            st.dataframe(filtered_df, use_container_width=True)
+            st.dataframe(res, use_container_width=True)
 
 df = st.session_state.disciplines_df
 
-col1, col2, col3 = st.columns(3)
-with col1:
-    st.metric("Дисциплін у БД", len(df))
-with col2:
-    st.metric("Унікальних назв:", df["Назва"].nunique() if len(df) else 0)
-with col3:
-    st.metric("Унікальних викладачів:", df["Викладач"].nunique() if len(df) else 0)
+c1, c2, c3 = st.columns(3)
+c1.metric("Дисциплін у БД", len(df))
+c2.metric("Унікальних назв:", df["Назва"].nunique() if not df.empty else 0)
+c3.metric("Унікальних викладачів:", df["Викладач"].nunique() if not df.empty else 0)
 
-col4, col5, col6 = st.columns(3)
-with col4:
-    sem_range = f"{df['Семестр'].max()}-{df['Семестр'].min()}" if len(df) else "0-0"
-    st.metric("Семестри", sem_range)
-with col5:
-    curr_range = (
-        f"{df['Балів за поточний контроль'].max()}-{df['Балів за поточний контроль'].min()}"
-        if len(df)
-        else "0-0"
+c4, c5, c6 = st.columns(3)
+if df.empty:
+    c4.metric("Семестри", "0-0")
+    c5.metric("Поточний контроль, балів", "0-0")
+    c6.metric("Екзамен, балів", "0-0")
+else:
+    c4.metric("Семестри", f"{df['Семестр'].max()}-{df['Семестр'].min()}")
+    c5.metric(
+        "Поточний контроль, балів",
+        f"{df['Балів за поточний контроль'].max()}-{df['Балів за поточний контроль'].min()}",
     )
-    st.metric("Поточний контроль, балів", curr_range)
-with col6:
-    exam_range = (
-        f"{df['Балів за екзамен'].max()}-{df['Балів за екзамен'].min()}"
-        if len(df)
-        else "0-0"
+    c6.metric(
+        "Екзамен, балів",
+        f"{df['Балів за екзамен'].max()}-{df['Балів за екзамен'].min()}",
     )
-    st.metric("Екзамен, балів", exam_range)
 
 st.subheader("База даних дисциплін")
 st.dataframe(df, use_container_width=True)
